@@ -13,5 +13,8 @@ ENV PATH="$PYENV_ROOT/shims:$PYENV_ROOT/bin:$PATH"
 RUN pyenv install 3.11
 RUN pyenv global 3.11
 
+# zstd needs CMake 3.12+, Ubuntu 18.04 only has 3.10
+RUN pip install cmake==3.31.10
+
 # Remove dubious ownership check from git
 RUN git config --global --add safe.directory '*'

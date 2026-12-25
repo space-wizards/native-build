@@ -1,6 +1,20 @@
 --- a/src/libANGLE/validationEGL.cpp
 +++ b/src/libANGLE/validationEGL.cpp
-@@ -2938,9 +2938,13 @@
+@@ -2889,8 +2889,11 @@
+ ScopedContextRef GetContextRefIfValid(const ThreadSafeDisplay *display, gl::ContextID contextID)
+ {
+     // display->getContextRef() - validates contextID
+-    return ValidateDisplay(nullptr, display) ? display->getContextRef(contextID)
+-                                             : ScopedContextRef();
++    if (ValidateDisplay(nullptr, display))
++    {
++        return display->getContextRef(contextID);
++    }
++    return ScopedContextRef();
+ }
+ 
+ const Image *GetImageIfValid(const Display *display, ImageID imageID)
+@@ -2938,9 +2941,13 @@
  ScopedSyncDestroy RemoveSyncIfValid(ThreadSafeDisplay *display, SyncID syncID)
  {
      // display->removeSync() - validates syncID
@@ -17,3 +31,24 @@
  }
  
  const LabeledObject *GetLabeledObjectIfValid(Thread *thread,
+--- a/src/libGLESv2/entry_points_egl_ext_autogen.cpp
++++ b/src/libGLESv2/entry_points_egl_ext_autogen.cpp
+@@ -1859,10 +1859,14 @@
+             (objectTypePacked == ObjectType::Surface)
+                 ? GetSurfaceIfValid(validDisplay, PackParam<SurfaceID>(object))
+                 : egl::ScopedSurfaceLockAndRef();
+-        egl::ScopedContextRef contextObjectRef =
+-            (objectTypePacked == ObjectType::Context)
+-                ? GetContextRefIfValid(displayPackedLock.get(), PackParam<gl::ContextID>(object))
+-                : egl::ScopedContextRef();
++        egl::ScopedContextRef contextObjectRef = [&]() -> egl::ScopedContextRef {
++            if (objectTypePacked == ObjectType::Context)
++            {
++                return GetContextRefIfValid(displayPackedLock.get(),
++                                            PackParam<gl::ContextID>(object));
++            }
++            return egl::ScopedContextRef();
++        }();
+ 
+         {
+             ANGLE_EGL_SCOPED_CONTEXT_LOCK(LabelObjectKHR, thread);
